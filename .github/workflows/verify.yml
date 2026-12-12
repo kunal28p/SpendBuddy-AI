@@ -1,0 +1,64 @@
+name: Verify SpendBuddy
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: buddy
+          POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+        ports: ['15432:5432']
+      mailpit:
+        image: axllent/mailpit:v1.35.0
+        ports: ['1025:1025','8025:8025']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21', cache: maven}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24', cache: npm, cache-dependency-path: frontend/package-lock.json}
+      - run: mvn -B -ntp -f backend/pom.xml verify
+      - run: npm ci && npm test && npm run build && npm audit --audit-level=high && npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Run browser and session tests
+        env:
+          SPRING_PROFILES_ACTIVE: local
+          DB_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          java -jar backend/target/release/spendbuddy-1.0.0.jar > /tmp/app.log 2>&1 &
+          npm --prefix frontend run dev &
+          curl --retry 40 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:8080/actuator/health
+          npm --prefix frontend run e2e
+          # Keep the two browser suites and account tests in separate login rate windows.
+          sleep $((61 - 10#$(date +%S)))
+          node tests/security/local.mjs
+      - run: docker compose build
+        env:
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+          DB_PASSWORD: ${{ github.run_attempt }}
+      - uses: aquasecurity/trivy-action@0.33.1
+        with: {scan-type: fs, scanners: 'vuln,secret,misconfig', severity: 'HIGH,CRITICAL', exit-code: '1'}
+      - uses: aquasecurity/trivy-action@0.33.1
+        with: {image-ref: 'spendbuddy-backend:latest', severity: 'HIGH,CRITICAL', exit-code: '1'}
+      - uses: aquasecurity/trivy-action@0.33.1
+        with: {image-ref: 'spendbuddy-frontend:latest', severity: 'HIGH,CRITICAL', exit-code: '1'}
+  analysis:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      matrix:
+        language: [java-kotlin, javascript-typescript]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4

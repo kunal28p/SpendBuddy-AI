@@ -1,0 +1,15 @@
+.tools/
+.env
+node_modules/
+frontend/dist/
+target/
+*.log
+test-results/
+playwright-report/
+*.dump
+*.age
+
+*.zip
+*.secret
+.github/modernize/
+.openai/

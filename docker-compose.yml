@@ -1,0 +1,118 @@
+name: spendbuddy
+x-standard: &standard
+  restart: unless-stopped
+  networks: [private]
+  security_opt: [no-new-privileges:true]
+services:
+  db:
+    <<: *standard
+    image: postgres:18-alpine
+    mem_limit: 1g
+    environment:
+      POSTGRES_DB: spendbuddy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes:
+      - pg:/var/lib/postgresql
+      - ./database/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -d spendbuddy"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  valkey:
+    <<: *standard
+    image: valkey/valkey:8-alpine
+    mem_limit: 256m
+    command: ["valkey-server","--maxmemory","128mb","--maxmemory-policy","volatile-lru"]
+    healthcheck:
+      test: ["CMD","valkey-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  mailpit:
+    <<: *standard
+    image: axllent/mailpit:v1.35.0
+    mem_limit: 192m
+    ports: ["127.0.0.1:8025:8025"]
+    networks: [mail]
+  ollama:
+    <<: *standard
+    image: ollama/ollama:0.40.22
+    networks: [private,model]
+    mem_limit: 3g
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes: ["models:/root/.ollama"]
+    healthcheck:
+      test: ["CMD","ollama","list"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+  model-init:
+    image: ollama/ollama:0.40.22
+    networks: [private]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    depends_on:
+      ollama: {condition: service_healthy}
+    command: ["pull","qwen2.5:0.5b"]
+  backend:
+    <<: *standard
+    build: ./backend
+    networks: [private,mail]
+    mem_limit: 1200m
+    depends_on:
+      db: {condition: service_healthy}
+      valkey: {condition: service_healthy}
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/spendbuddy
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: valkey
+      LIMITS_REDIS: "true"
+      OLLAMA_URL: http://ollama:11434
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      MANAGEMENT_HEALTH_MAIL_ENABLED: "false"
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: ${COOKIE_SECURE:-true}
+    healthcheck:
+      test: ["CMD","curl","-fsS","http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+  frontend:
+    <<: *standard
+    build: ./frontend
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD","wget","-qO-","http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  proxy:
+    <<: *standard
+    image: caddy:2-alpine
+    mem_limit: 192m
+    networks: [private,edge]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-http://localhost}
+    depends_on:
+      backend: {condition: service_healthy}
+      frontend: {condition: service_healthy}
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${HTTP_PORT:-8088}:80"
+      - "${BIND_IP:-127.0.0.1}:${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./infrastructure/reverse-proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+volumes:
+  pg: {}
+  models: {}
+  certificates: {}
+networks:
+  private: {internal: true}
+  edge: {}
+  mail: {}
+  model: {}

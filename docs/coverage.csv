@@ -1,0 +1,26 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+spendbuddy,buddy,Finance.Budget,0,15,0,0,0,1,0,1,0,1
+spendbuddy,buddy,Accounts.Signup,0,12,0,0,0,1,0,1,0,1
+spendbuddy,buddy,Split.Payment,0,12,0,0,0,1,0,1,0,1
+spendbuddy,buddy,Accounts.Change,0,9,0,0,0,1,0,1,0,1
+spendbuddy,buddy,Problems,8,3,0,0,2,1,2,1,2,1
+spendbuddy,buddy,Groups.Bill,0,27,0,0,0,1,0,1,0,1
+spendbuddy,buddy,Accounts.TokenRequest,0,9,0,0,0,1,0,1,0,1
+spendbuddy,buddy,Groups,5,784,8,14,0,111,8,22,0,19
+spendbuddy,buddy,App,50,129,1,1,9,27,7,12,6,12
+spendbuddy,buddy,App.new OncePerRequestFilter() {...},41,98,11,11,7,22,9,5,0,3
+spendbuddy,buddy,Finance,9,930,14,36,0,125,14,27,0,15
+spendbuddy,buddy,Companion,73,691,20,28,9,105,20,11,1,6
+spendbuddy,buddy,Account,0,3,0,0,0,1,0,1,0,1
+spendbuddy,buddy,Finance.Batch,0,6,0,0,0,1,0,1,0,1
+spendbuddy,buddy,Accounts.new TransactionSynchronization() {...},10,0,0,0,3,0,2,0,2,0
+spendbuddy,buddy,Split,12,247,9,21,3,46,10,11,1,4
+spendbuddy,buddy,Companion.new LinkedHashMap() {...},2,12,1,1,0,2,1,2,0,2
+spendbuddy,buddy,Accounts,219,341,23,11,35,60,19,12,4,10
+spendbuddy,buddy,Finance.Goal,0,12,0,0,0,1,0,1,0,1
+spendbuddy,buddy,Finance.Entry,0,36,0,0,0,1,0,1,0,1
+spendbuddy,buddy,Accounts.Profile,0,9,0,0,0,1,0,1,0,1
+spendbuddy,buddy,Groups.Invite,0,6,0,0,0,1,0,1,0,1
+spendbuddy,buddy,Groups.Payment,0,12,0,0,0,1,0,1,0,1
+spendbuddy,buddy,Groups.Name,0,6,0,0,0,1,0,1,0,1
+spendbuddy,buddy,Companion.Question,0,6,0,0,0,1,0,1,0,1

@@ -1,0 +1,2 @@
+# Schema references
+The [ER diagram and relationship guide](../../docs/database-design.md) correspond to the [Flyway migration](../../backend/src/main/resources/db/migration/V1__ledger.sql). V1 includes the session schema. Use additive migrations for future data changes and keep the backup schema version in sync.
